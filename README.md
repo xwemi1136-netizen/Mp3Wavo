@@ -6,6 +6,7 @@ United States and Canada. The hero, his building, the boy and the events are fic
 
 - **Episode 1 video:** `output/you_woke_up_ep1.mp4`. Plan: `production/PRODUCTION_PLAN.md`
 - **Episode 2 video:** `output/you_woke_up_ep2.mp4` (Part 2, *What is happening on the first floor?*). Plan: `production/PRODUCTION_PLAN_PART2.md`, subtitles: `production/subtitles_part2.srt`
+- **Episode 3 video:** `output/you_woke_up_ep3.mp4` (Part 3, *Someone is controlling the generator*). Plan: `production/PRODUCTION_PLAN_PART3.md`, subtitles: `production/subtitles_part3.srt`
 - **Full production plan** (narration, storyboard, keyframe and animation prompts, SFX, music, subtitles, HUD spec, edit timeline, export settings): `production/PRODUCTION_PLAN.md`
 - **Subtitles:** `production/subtitles.srt`
 - **Rebuild everything from source:** `production/make_video.sh`

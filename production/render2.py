@@ -357,7 +357,8 @@ def water_edge(t):
     return lerp(1700, 2120, ease(prog(t, SC[4] + 2.5, SC[7])))
 
 
-def lobby_frame(t, cx, cy, zoom, smoke_k=1.0, office=True, sister_pose=None, shadow_k=0.0, inner_light=0.0):
+def lobby_frame(t, cx, cy, zoom, smoke_k=1.0, office=True, sister_pose=None, shadow_k=0.0, inner_light=0.0,
+                gen_level=1.0, shadow_sprite=None, office_x=0.42):
     base = camera(LOBBY, cx, cy, zoom)
     to = lambda x, y: world_to_screen((LW, LH), cx, cy, zoom, x, y)
     f = Image.new("RGBA", (W, H), (0, 0, 0, 255))
@@ -371,10 +372,10 @@ def lobby_frame(t, cx, cy, zoom, smoke_k=1.0, office=True, sister_pose=None, sha
                                          inter.height * 0.7, (190, 210, 255), int(200 * inner_light), 1.4))
         iw, ih = inter.size
         if shadow_k > 0:
-            sh = person_sprite(SHADOW, dict(view="back"), 46)
+            sh = shadow_sprite if shadow_sprite is not None else person_sprite(SHADOW, dict(view="back"), 46)
             spr = sh[0].copy()
             spr.putalpha(spr.split()[3].point(lambda v: int(v * shadow_k)))
-            paste_rgba(inter, spr, iw * 0.42 - sh[1], ih * 0.98 - sh[2])
+            paste_rgba(inter, spr, iw * office_x - sh[1], ih * 0.98 - sh[2])
         if sister_pose is not None:
             sp = sister(sister_pose, 50, light=(0.72, 0.7, 0.76) if inner_light == 0 else (0.8, 0.8, 0.88),
                         glow=(0, -7.5, 3.4, (255, 236, 190), 150))
@@ -421,16 +422,17 @@ def lobby_frame(t, cx, cy, zoom, smoke_k=1.0, office=True, sister_pose=None, sha
     f.alpha_composite(wl)
     # beacon on the generator (amber, rotating) + reflection in water
     draw_generator(d, *[v for pair in (to(GEN[0], GEN[1])[:2], to(GEN[2], GEN[3])[:2]) for v in pair],
-                   shake=noise1(t * 30, 9) * 2 * s)
+                   shake=noise1(t * 30, 9) * 2 * s * gen_level)
     bx, by, _ = to(*BEACON)
     ph = (t * 1.4) % 1.0
-    amber = int(220 * (0.5 + 0.5 * math.cos(ph * 2 * math.pi)))
+    amber = int(220 * (0.5 + 0.5 * math.cos(ph * 2 * math.pi)) * gen_level)
     paste_glow(f, bx, by, 60 * s, (255, 160, 30), amber)
     d.ellipse([bx - 14 * s, by - 18 * s, bx + 14 * s, by + 6 * s], fill=(255, 170, 40) if amber > 110 else (120, 70, 20))
     paste_glow(f, bx, by + 300 * s, 160 * s, (255, 160, 30), int(amber * 0.35))
     f.alpha_composite(Image.new("RGBA", (W, H), (255, 150, 40, int(amber * 0.06))))
     # smoke from the exhaust spreading into the lobby + ceiling haze
-    smoke(f, t, EXHAUST, SC[4] - 6, density=smoke_k, to_screen=to, spread=-1.0)
+    if smoke_k > 0:
+        smoke(f, t, EXHAUST, SC[4] - 6, density=smoke_k, to_screen=to, spread=-1.0)
     haze = vgrad(W, H, [(0, (110, 108, 106)), (0.5, (90, 90, 92)), (1, (60, 60, 64))]).convert("RGBA")
     haze.putalpha(int(70 * smoke_k))
     f.alpha_composite(haze)

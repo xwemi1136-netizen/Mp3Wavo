@@ -273,6 +273,16 @@ SHADOW = dict(
 )
 
 
+WORKER = dict(SHADOW)
+WORKER.update(
+    skin=(232, 186, 152), skin_sh=(200, 150, 120),
+    hair=(150, 146, 140), hair_hi=(186, 182, 176),
+    top=(48, 62, 92), top_sh=(36, 46, 70), top_dark=(26, 34, 52),
+    pants=(60, 62, 70), pants_sh=(44, 46, 52), shoe=(52, 40, 32), sole=(26, 22, 20),
+    cap=(120, 44, 36), glasses=True, mustache=True, stripes=True, tired=True,
+)
+
+
 class P:
     """Helper converting unit coords to pixel coords."""
 
@@ -428,6 +438,10 @@ def draw_person(d, ox, oy, s, look, pose):
             d.rounded_rectangle(p.box(-0.95, hem - 1.25, 0.95, hem - 0.5), radius=p.r(0.25), fill=L["top_sh"])
             d.line([p(-0.32, shy + 0.15), p(-0.38, shy + 1.45)], fill=WHITE, width=max(1, int(p.r(0.09))))
             d.line([p(0.32, shy + 0.15), p(0.38, shy + 1.45)], fill=WHITE, width=max(1, int(p.r(0.09))))
+        elif L.get("stripes"):
+            d.line([p(0, shy + 0.2), p(0, hem - 0.1)], fill=L["top_dark"], width=max(1, int(p.r(0.08))))
+            for yy in (shy + 1.3, shy + 2.1):
+                d.rectangle(p.box(-hw - 0.05, yy, hw + 0.05, yy + 0.22), fill=(200, 205, 150))
         else:
             # jacket zip
             d.line([p(0, shy + 0.2), p(0, hem - 0.1)], fill=L["top_dark"], width=max(1, int(p.r(0.08))))
@@ -537,8 +551,22 @@ def _head(d, p, L, pose, view, hy, lean):
         inner = (bcx - sx * 0.38, by - bw * 0.18)
         outer = (bcx + sx * 0.38, by + bw * 0.12 - bu * 0.05)
         d.line([p(*inner), p(*outer)], fill=L["hair"], width=max(1, int(p.r(0.17))))
+    if L.get("glasses"):
+        for sx in (-1, 1):
+            ecx = fx + sx * L["eye_dx"] * (1 - abs(turn) * 0.18)
+            d.ellipse(p.box(ecx - 0.56, eyc - 0.6, ecx + 0.56, eyc + 0.55), outline=(40, 36, 34),
+                      width=max(1, int(p.r(0.1))))
+            if pose.get("glint", 0) > 0:
+                g = pose["glint"]
+                d.ellipse(p.box(ecx - 0.25, eyc - 0.4, ecx + 0.05, eyc - 0.1), fill=(255, 255, 240))
+        d.line([p(fx - 0.08, eyc - 0.1), p(fx + 0.08, eyc - 0.1)], fill=(40, 36, 34), width=max(1, int(p.r(0.1))))
+    if L.get("cap"):
+        d.chord(p.box(hx - hr * 1.08, hy - hr * 1.22, hx + hr * 1.08, hy + hr * 0.3), 180, 360, fill=L["cap"])
+        d.ellipse(p.box(fx - hr * 0.2, hy - hr * 0.62, fx + hr * 1.15, hy - hr * 0.34), fill=tuple(int(c * 0.75) for c in L["cap"]))
     # nose
     d.arc(p.box(fx - 0.18, hy + 0.45, fx + 0.18, hy + 0.75), 10, 170, fill=L["skin_sh"], width=max(1, int(p.r(0.08))))
+    if L.get("mustache"):
+        d.chord(p.box(fx - 0.5, hy + 0.58, fx + 0.5, hy + 1.02), 180, 360, fill=L["hair"])
     # mouth
     m = pose.get("mouth", "flat")
     my = hy + 1.0

@@ -55,3 +55,17 @@ ffmpeg -y -loglevel error -i "$BUILD2/video_silent.mp4" -i "$BUILD2/mix.wav" \
   -map 0:v -map "[a]" -c:v libx264 -preset slow -crf 20 -maxrate 7500k -bufsize 15M -pix_fmt yuv420p \
   -c:a aac -b:a 256k -ar 48000 -movflags +faststart -shortest "$BUILD2/you_woke_up_ep2.mp4"
 echo "done: $BUILD2/you_woke_up_ep2.mp4"
+
+# ---------------- Part 3 (reuses Parts 1-2)
+BUILD3="${BUILD3:-/tmp/claude-0/build3}"
+mkdir -p "$BUILD3" && cp "$BUILD"/*.ttf "$BUILD3"/
+export PART2_BUILD="$BUILD2"
+python3 narration3.py "$KOKORO" "$BUILD3"
+python3 export_srt.py "$BUILD3" subtitles_part3.srt
+python3 audio3.py "$BUILD3"
+python3 render3.py "$BUILD3"
+ffmpeg -y -loglevel error -i "$BUILD3/video_silent.mp4" -i "$BUILD3/mix.wav" \
+  -filter_complex "[1:a]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]" \
+  -map 0:v -map "[a]" -c:v libx264 -preset slow -crf 20 -maxrate 7500k -bufsize 15M -pix_fmt yuv420p \
+  -c:a aac -b:a 256k -ar 48000 -movflags +faststart -shortest "$BUILD3/you_woke_up_ep3.mp4"
+echo "done: $BUILD3/you_woke_up_ep3.mp4"
