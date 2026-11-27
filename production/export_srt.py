@@ -1,11 +1,15 @@
-"""Write subtitles.srt from the same chunking the renderer burns in."""
+"""Write an .srt from the same chunking the renderer burns in.
+
+Usage: python3 export_srt.py <build_dir> [out_name.srt]
+"""
 import os
 import sys
 
-sys.argv = sys.argv[:2]
-import importlib.util  # noqa: E402
+import json  # noqa: E402
 
-from timeline import BUILD, LINES  # noqa: E402
+BUILD = sys.argv[1] if len(sys.argv) > 1 else "/tmp/claude-0/build"
+OUT = sys.argv[2] if len(sys.argv) > 2 else "subtitles.srt"
+LINES = json.load(open(os.path.join(BUILD, "narration.json")))["lines"]
 
 # reuse the renderer's chunker without building any artwork
 src = open(os.path.join(os.path.dirname(__file__), "render.py")).read()
@@ -26,6 +30,6 @@ out = []
 for i, c in enumerate(chunks, 1):
     text = " ".join(w for w, _ in c["words"])
     out.append(f"{i}\n{ts(c['start'])} --> {ts(c['end'])}\n{text}\n")
-path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "subtitles.srt")
+path = os.path.join(os.path.dirname(os.path.abspath(__file__)), OUT)
 open(path, "w").write("\n".join(out))
 print("wrote", path, len(chunks), "cues")

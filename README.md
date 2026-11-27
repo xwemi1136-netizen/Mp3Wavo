@@ -1,10 +1,11 @@
-# You Woke Up in a World Without Electricity — Episode 1
+# You Woke Up in a World Without Electricity
 
 A 90-second vertical (1080 × 1920, 30 fps) animated survival short based on the real
 **Northeast Blackout of August 14, 2003**, which affected about 50 million people in the
 United States and Canada. The hero, his building, the boy and the events are fictional.
 
-- **Video:** `output/you_woke_up_ep1.mp4`
+- **Episode 1 video:** `output/you_woke_up_ep1.mp4`. Plan: `production/PRODUCTION_PLAN.md`
+- **Episode 2 video:** `output/you_woke_up_ep2.mp4` (Part 2, *What is happening on the first floor?*). Plan: `production/PRODUCTION_PLAN_PART2.md`, subtitles: `production/subtitles_part2.srt`
 - **Full production plan** (narration, storyboard, keyframe and animation prompts, SFX, music, subtitles, HUD spec, edit timeline, export settings): `production/PRODUCTION_PLAN.md`
 - **Subtitles:** `production/subtitles.srt`
 - **Rebuild everything from source:** `production/make_video.sh`

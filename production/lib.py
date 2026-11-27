@@ -238,6 +238,26 @@ BOY = dict(
 )
 
 
+SISTER = dict(
+    skin=(240, 198, 166), skin_sh=(208, 160, 130),
+    hair=(108, 68, 38), hair_hi=(146, 98, 58),
+    top=(52, 104, 108), top_sh=(38, 80, 84), top_dark=(28, 60, 64),
+    pants=(58, 72, 104), pants_sh=(44, 54, 80),
+    shoe=(220, 220, 224), sole=(80, 80, 86),
+    head_r=1.5, head_y=-8.05, shoulder_y=-6.4, shoulder_w=1.55, hem_y=-3.5,
+    hip_w=1.3, leg_w=0.46, eye_rx=0.44, eye_ry=0.58, eye_dx=0.6, hood=False,
+    tired=False, hair_style="boy", long_hair=True, lashes=True,
+)
+
+SHADOW = dict(
+    skin=(8, 8, 10), skin_sh=(6, 6, 8), hair=(6, 6, 8), hair_hi=(10, 10, 12),
+    top=(10, 10, 12), top_sh=(8, 8, 10), top_dark=(6, 6, 8), pants=(8, 8, 10), pants_sh=(6, 6, 8),
+    shoe=(8, 8, 10), sole=(6, 6, 8),
+    head_r=1.45, head_y=-9.4, shoulder_y=-7.7, shoulder_w=2.1, hem_y=-4.2,
+    hip_w=1.7, leg_w=0.6, eye_rx=0.4, eye_ry=0.5, eye_dx=0.6, hood=False, tired=False, hair_style="boy",
+)
+
+
 class P:
     """Helper converting unit coords to pixel coords."""
 
@@ -428,6 +448,10 @@ def _head(d, p, L, pose, view, hy, lean):
     hx = lean
     hr = L["head_r"]
     turn = pose.get("turn", 0.0)
+    if L.get("long_hair"):
+        d.rounded_rectangle(p.box(hx - hr * 1.06, hy - hr * 0.5, hx + hr * 1.06, hy + hr * 1.55), radius=p.r(hr * 0.75),
+                            fill=L["hair"])
+        d.ellipse(p.box(hx - hr * 1.06, hy - hr * 1.15, hx + hr * 1.06, hy + hr * 0.6), fill=L["hair"])
     # ears
     if view == "front":
         for sx in (-1, 1):
@@ -483,6 +507,9 @@ def _head(d, p, L, pose, view, hy, lean):
         if L["tired"]:
             d.arc(p.box(ecx - erx * 0.7, eyc + ery * 0.55, ecx + erx * 0.7, eyc + ery * 1.2), 30, 150,
                   fill=(226, 180, 150), width=max(1, int(p.r(0.06))))
+        if L.get("lashes"):
+            d.line([p(ecx + sx * erx * 0.9, eyc - ery * 0.6), p(ecx + sx * erx * 1.3, eyc - ery * 0.95)],
+                   fill=(50, 32, 28), width=max(1, int(p.r(0.08))))
         # upper lid line
         d.arc(p.box(ecx - erx * 1.05, eyc - ery * 1.05, ecx + erx * 1.05, eyc + ery * 1.05), 200, 340,
               fill=(60, 40, 34), width=max(1, int(p.r(0.08))))
@@ -523,7 +550,7 @@ def person_sprite(look, pose, s, light=(1, 1, 1), glow=None, ss=2, rim=None):
     phone screen lighting the face).
     """
     half_w = 5.2
-    top = 10.6 if look is HERO else 9.6
+    top = {id(HERO): 10.6, id(BOY): 9.6}.get(id(look), 11.6)
     wpx = int(half_w * 2 * s) + 4
     hpx = int((top + 0.8) * s) + 4
     img = Image.new("RGBA", (wpx * ss, hpx * ss), (0, 0, 0, 0))

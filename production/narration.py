@@ -85,11 +85,14 @@ def main():
     t = 0.0
     out = []
     prev_scene = None
-    for i, (scene, spoken, sub, pause) in enumerate(LINES):
+    for i, item in enumerate(LINES):
+        scene, spoken, sub, pause = item[:4]
+        opts = item[4] if len(item) > 4 else {}
+        voice = opts.get("voice", VOICE)
         if scene != prev_scene:
             t += SCENE_LEAD[scene]
             prev_scene = scene
-        samples, sr = k.create(spoken, voice=VOICE, speed=SPEED, lang="en-us")
+        samples, sr = k.create(spoken, voice=voice, speed=opts.get("speed", SPEED), lang="en-us")
         samples = np.asarray(samples, dtype=np.float32)
         # trim leading/trailing near-silence so timing is tight
         idx = np.where(np.abs(samples) > 0.01)[0]
@@ -99,7 +102,8 @@ def main():
         sf.write(path, samples, sr)
         dur = len(samples) / sr
         out.append(dict(i=i, scene=scene, start=round(t, 3), dur=round(dur, 3),
-                        sub=sub, spoken=spoken, wav=path, sr=sr))
+                        sub=sub, spoken=spoken, wav=path, sr=sr, voice=voice,
+                        fx=opts.get("fx", "")))
         t += dur + pause * 0.8
     with open(os.path.join(bdir, "narration.json"), "w") as f:
         json.dump(dict(lines=out, total=round(t, 3)), f, indent=1)

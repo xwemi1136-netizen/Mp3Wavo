@@ -32,12 +32,26 @@ fi
 
 cd "$HERE"
 python3 narration.py "$KOKORO" "$BUILD"     # voice-over + master timing
-python3 export_srt.py "$BUILD"              # subtitles.srt
+python3 export_srt.py "$BUILD" subtitles.srt
 python3 audio.py "$BUILD"                   # music + sfx + mix.wav
 python3 render.py "$BUILD"                  # video_silent.mp4
 
 ffmpeg -y -loglevel error -i "$BUILD/video_silent.mp4" -i "$BUILD/mix.wav" \
   -filter_complex "[1:a]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]" \
-  -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 320k -ar 48000 -movflags +faststart -shortest \
-  "$BUILD/you_woke_up_ep1.mp4"
+  -map 0:v -map "[a]" -c:v libx264 -preset slow -crf 20 -maxrate 7500k -bufsize 15M -pix_fmt yuv420p \
+  -c:a aac -b:a 256k -ar 48000 -movflags +faststart -shortest "$BUILD/you_woke_up_ep1.mp4"
 echo "done: $BUILD/you_woke_up_ep1.mp4"
+
+# ---------------- Part 2 (reuses Part 1's build for shared assets)
+BUILD2="${BUILD2:-/tmp/claude-0/build2}"
+mkdir -p "$BUILD2" && cp "$BUILD"/*.ttf "$BUILD2"/
+export PART1_BUILD="$BUILD"
+python3 narration2.py "$KOKORO" "$BUILD2"
+python3 export_srt.py "$BUILD2" subtitles_part2.srt
+python3 audio2.py "$BUILD2"
+python3 render2.py "$BUILD2"
+ffmpeg -y -loglevel error -i "$BUILD2/video_silent.mp4" -i "$BUILD2/mix.wav" \
+  -filter_complex "[1:a]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]" \
+  -map 0:v -map "[a]" -c:v libx264 -preset slow -crf 20 -maxrate 7500k -bufsize 15M -pix_fmt yuv420p \
+  -c:a aac -b:a 256k -ar 48000 -movflags +faststart -shortest "$BUILD2/you_woke_up_ep2.mp4"
+echo "done: $BUILD2/you_woke_up_ep2.mp4"
