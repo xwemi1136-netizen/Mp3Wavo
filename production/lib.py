@@ -114,15 +114,30 @@ def radial(w, h, cx, cy, r, color, alpha=255, power=2.0):
     return Image.fromarray(arr, "RGBA")
 
 
-_radial_cache = {}
+from collections import OrderedDict
+
+_radial_cache = OrderedDict()
+_RADIAL_MAX = 160
 
 
 def glow_sprite(r, color, alpha=255, power=2.0):
-    key = (int(r), color, int(alpha), power)
-    if key not in _radial_cache:
+    """Radial glow sprite; cached at full alpha (bounded LRU), alpha applied per call."""
+    key = (int(r), color, power)
+    spr = _radial_cache.get(key)
+    if spr is None:
         s = int(r) * 2 + 2
-        _radial_cache[key] = radial(s, s, s / 2, s / 2, r, color, alpha, power)
-    return _radial_cache[key]
+        spr = radial(s, s, s / 2, s / 2, r, color, 255, power)
+        _radial_cache[key] = spr
+        if len(_radial_cache) > _RADIAL_MAX:
+            _radial_cache.popitem(last=False)
+    else:
+        _radial_cache.move_to_end(key)
+    a = int(alpha)
+    if a >= 255:
+        return spr
+    out = spr.copy()
+    out.putalpha(spr.getchannel("A").point(lambda v, a=a: v * a // 255))
+    return out
 
 
 def paste_glow(img, x, y, r, color, alpha=255, power=2.0):

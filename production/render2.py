@@ -790,7 +790,7 @@ def main():
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
                            "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "17",
                            "-pix_fmt", "yuv420p", out_path], stdin=subprocess.PIPE)
-    with Pool(4) as pool:
+    with Pool(4, maxtasksperchild=60) as pool:
         for k, buf in enumerate(pool.imap(make_frame, range(n), chunksize=4)):
             ff.stdin.write(buf)
             if k % 150 == 0:
