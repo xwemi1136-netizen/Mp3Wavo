@@ -155,9 +155,9 @@ def camera(world, cx, cy, zoom, out=(W, H), resample=Image.BILINEAR):
     ww, wh = world.size
     vw = ww / zoom
     vh = vw * out[1] / out[0]
-    x0 = clamp(cx - vw / 2, 0, ww - vw)
-    y0 = clamp(cy - vh / 2, 0, wh - vh)
-    return world.resize(out, resample, box=(x0, y0, x0 + vw, y0 + vh))
+    x0 = max(0.0, clamp(cx - vw / 2, 0, ww - vw))
+    y0 = max(0.0, clamp(cy - vh / 2, 0, wh - vh))
+    return world.resize(out, resample, box=(x0, y0, min(ww, x0 + vw), min(wh, y0 + vh)))
 
 
 def world_to_screen(world_size, cx, cy, zoom, px, py, out=(W, H)):
@@ -541,7 +541,7 @@ def _head(d, p, L, pose, view, hy, lean):
         d.line([p(fx - 0.24, my + 0.05), p(fx + 0.24, my + 0.03)], fill=mc, width=lw)
 
 
-def person_sprite(look, pose, s, light=(1, 1, 1), glow=None, ss=2, rim=None):
+def person_sprite(look, pose, s, light=(1, 1, 1), glow=None, ss=None, rim=None):
     """Render a character into a tight RGBA sprite.
 
     Returns (sprite, anchor_x, anchor_y) where anchor is the feet point in
@@ -549,32 +549,35 @@ def person_sprite(look, pose, s, light=(1, 1, 1), glow=None, ss=2, rim=None):
     radius_units, color, strength) additive light in unit coords (e.g. a
     phone screen lighting the face).
     """
+    if ss is None:
+        ss = 2 if s < 130 else 1.25
     half_w = 5.2
     top = {id(HERO): 10.6, id(BOY): 9.6}.get(id(look), 11.6)
     wpx = int(half_w * 2 * s) + 4
     hpx = int((top + 0.8) * s) + 4
-    img = Image.new("RGBA", (wpx * ss, hpx * ss), (0, 0, 0, 0))
+    img = Image.new("RGBA", (int(wpx * ss), int(hpx * ss)), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     ax, ay = wpx / 2, top * s + 2
     draw_person(d, ax * ss, ay * ss, s * ss, look, pose)
     img = img.resize((wpx, hpx), Image.LANCZOS)
-    a = np.asarray(img).astype(np.float32)
-    a[..., :3] *= np.array(light, np.float32)
+    from PIL import ImageChops
+    r_, g_, b_, al = img.split()
+    chans = [c.point(lambda v, k=k: min(255, int(v * k))) for c, k in zip((r_, g_, b_), light)]
     if rim is not None:
-        # rim light from one side: brighten pixels near the alpha edge on that side
         side, col, k = rim
-        al = a[..., 3]
-        shift = np.roll(al, 6 if side == "left" else -6, axis=1)
-        edge = np.clip(al - shift, 0, 255) / 255.0
-        a[..., :3] += edge[..., None] * np.array(col, np.float32) * k
+        edge = ImageChops.subtract(al, ImageChops.offset(al, 6 if side == "left" else -6, 0))
+        chans = [ImageChops.add(c, edge.point(lambda v, cc=cc: int(v * cc * k / 255))) for c, cc in zip(chans, col)]
     if glow is not None:
         gx, gy, gr, gcol, gk = glow
-        cx, cy = ax + gx * s, ay + gy * s
-        yy, xx = np.mgrid[0:hpx, 0:wpx].astype(np.float32)
-        dd = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2) / (gr * s)
-        g = np.clip(1 - dd, 0, 1) ** 1.6 * (gk / 255.0)
-        a[..., :3] += g[..., None] * np.array(gcol, np.float32)
-    img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA")
+        q = 8
+        sw_, sh_ = max(2, wpx // q), max(2, hpx // q)
+        cx, cy = (ax + gx * s) / q, (ay + gy * s) / q
+        yy, xx = np.mgrid[0:sh_, 0:sw_].astype(np.float32)
+        dd = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2) / (gr * s / q)
+        m = np.clip(1 - dd, 0, 1) ** 1.6 * (gk / 255.0)
+        mask = Image.fromarray((np.clip(m, 0, 1) * 255).astype(np.uint8)).resize((wpx, hpx), Image.BILINEAR)
+        chans = [ImageChops.add(c, mask.point(lambda v, cc=cc: int(v * cc / 255))) for c, cc in zip(chans, gcol)]
+    img = Image.merge("RGBA", chans + [al])
     return img, ax, ay
 
 

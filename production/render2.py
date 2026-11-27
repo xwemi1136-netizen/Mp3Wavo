@@ -59,7 +59,7 @@ def beam(frame, x, y, ang, length, width, alpha=60, color=(255, 236, 190)):
     ex, ey = x + math.cos(ang) * length, y + math.sin(ang) * length
     px, py = -math.sin(ang) * width / 2, math.cos(ang) * width / 2
     ImageDraw.Draw(lay).polygon([(x, y), (ex + px, ey + py), (ex - px, ey - py)], fill=color + (alpha,))
-    frame.alpha_composite(lay.filter(ImageFilter.GaussianBlur(28)))
+    frame.alpha_composite(lay.reduce(4).filter(ImageFilter.GaussianBlur(28 / 4)).resize((W, H), Image.BILINEAR))
     paste_glow(frame, ex, ey, width * 0.55, color, int(alpha * 1.2))
 
 
@@ -82,7 +82,7 @@ def smoke(frame, t, origin, t0, density=1.0, to_screen=lambda x, y: (x, y, 1.0),
         x = ox + age * (26 + 10 * noise1(i * 3.1, 2)) * spread - age ** 1.6 * 14 * spread + noise1(t * 0.7 + i, 3) * 30
         y = oy - age * 70 + age ** 2 * 3
         sx, sy, s = to_screen(x, y)
-        r = (30 + age * 46) * s
+        r = max(8, round((30 + age * 46) * s / 8) * 8)
         a = int(70 * (1 - age / life) * min(1, age * 2))
         if a > 2:
             paste_glow(frame, sx, sy, r, (120, 118, 116), a, 1.4)
@@ -91,7 +91,7 @@ def smoke(frame, t, origin, t0, density=1.0, to_screen=lambda x, y: (x, y, 1.0),
 # ====================================================================== SCENE 1
 
 def shot_recap_message(t):
-    f = R.boy_close(t, 0, 1.0, 235).filter(ImageFilter.GaussianBlur(18))
+    f = R.boy_close(t, 0, 1.0, 235).reduce(4).filter(ImageFilter.GaussianBlur(18 / 4)).resize((W, H), Image.BILINEAR)
     f = tint(f, (0.45, 0.45, 0.5))
     scr = R.phone_screen(340, 280, "message", t, 5.0)
     tr = noise1(t * 8, 15) * 6
@@ -104,7 +104,7 @@ def shot_recap_message(t):
 def shot_recap_face(t):
     lt = t - T["msg_end"]
     f = Image.new("RGBA", (W, H), (0, 0, 0, 255))
-    f.alpha_composite(tint(ENTRY["bg"].filter(ImageFilter.GaussianBlur(16)), (0.6, 0.6, 0.7)))
+    f.alpha_composite(tint(ENTRY["bg"].reduce(4).filter(ImageFilter.GaussianBlur(16 / 4)).resize((W, H), Image.BILINEAR), (0.6, 0.6, 0.7)))
     back = ease(prog(lt, 0.7, 1.4))
     sz = 270
     pose = dict(view="front", turn=lerp(-0.45, -0.05, back), eye=(lerp(-1, 0.1, back), lerp(0, 0.8, back)),
@@ -131,7 +131,7 @@ def _boy_face_override(t, lt, f, p):
 def boy_talk(t, lt, sz, look_away):
     """Boy close-up with eye/mouth acting (hesitation, then talking)."""
     f = Image.new("RGBA", (W, H), (0, 0, 0, 255))
-    bg = OUTER.resize((W, int(W * OUTER.height / OUTER.width))).filter(ImageFilter.GaussianBlur(10))
+    bg = OUTER.resize((W, int(W * OUTER.height / OUTER.width))).filter(ImageFilter.GaussianBlur(10.0))
     f.alpha_composite(bg.crop((0, 0, W, min(H, bg.height))), (0, 0))
     talking = math.sin(t * 13) > 0.1 and look_away < 0.5
     pose = dict(view="front", eye=(lerp(0, -0.9, look_away), lerp(-1, 0.7, look_away)), turn=-0.25 * look_away,
@@ -458,7 +458,7 @@ def shot_smoke_landing(t):
 def shot_lobby_reveal(t):
     a, b = T["smoke_end"], T["lobby_end"]
     p = ease(prog(t, a, b))
-    f, to = lobby_frame(t, lerp(420, 650, p), lerp(1450, 1250, p), lerp(1.6, 1.0, p))
+    f, to = lobby_frame(t, lerp(420, 650, p), lerp(1450, 1250, p), lerp(1.6, 1.03, p))
     # hero in the stair doorway (back view, left foreground)
     hx, hy, s = to(250, 2120)
     pose = dict(view="back", breath=t * 3.6, flashlight="right", hands={"right": (1.8, -6.0)})
@@ -472,7 +472,7 @@ def shot_realize(t):
     lt = t - a
     p = ease(prog(t, a, b))
     f, _ = lobby_frame(t, 700, 1150, 2.6, office=False)
-    f = f.filter(ImageFilter.GaussianBlur(8))
+    f = f.reduce(4).filter(ImageFilter.GaussianBlur(8 / 4)).resize((W, H), Image.BILINEAR)
     step = ease(prog(lt, 1.2, 2.0))
     sz = lerp(170, 160, step) + 14 * p
     amber = 0.5 + 0.5 * math.cos(((t * 1.4) % 1.0) * 2 * math.pi)
@@ -490,7 +490,7 @@ def shot_help(t):
     a, b = SC[5], T["help_end"]
     lt = t - a
     f, _ = lobby_frame(t, 520, 1150, 2.6)
-    f = f.filter(ImageFilter.GaussianBlur(9))
+    f = f.reduce(4).filter(ImageFilter.GaussianBlur(9 / 4)).resize((W, H), Image.BILINEAR)
     k = ease(prog(lt, 0.4, 0.75))
     sz = 175
     pose = dict(view="front", turn=lerp(0.25, -0.75, k), eye=(lerp(0.6, -1, k), 0), mouth="o" if k > 0.5 else "worried",
@@ -605,7 +605,7 @@ def phone_screen2(w, h, mode, lt, battery):
 
 def phone_shot(t, mode, lt, battery, bg_t, vibrate=0.0, scale=1.1):
     bg, _ = lobby_frame(bg_t, 700, 1200, 2.2, office=False)
-    f = tint(bg.filter(ImageFilter.GaussianBlur(16)), (0.6, 0.6, 0.7))
+    f = tint(bg.reduce(4).filter(ImageFilter.GaussianBlur(16 / 4)).resize((W, H), Image.BILINEAR), (0.6, 0.6, 0.7))
     scr = phone_screen2(340, 280, mode, lt, battery)
     vx = math.sin(t * 90) * 10 * vibrate
     R.draw_big_phone(f, W / 2 + 60 + vx, 1060, scale * 0.92, scr, ang=-2 + 2 * noise1(t * 0.8, 6) + vibrate * math.sin(t * 70) * 2,
@@ -633,7 +633,7 @@ def shot_dilemma(t):
     lt = t - a
     p = ease(prog(t, a, b))
     f, _ = lobby_frame(t, 420, 1100, 2.4)
-    f = f.filter(ImageFilter.GaussianBlur(8))
+    f = f.reduce(4).filter(ImageFilter.GaussianBlur(8 / 4)).resize((W, H), Image.BILINEAR)
     look = math.sin(lt * 1.3)
     sz = lerp(165, 185, p)
     amber = 0.5 + 0.5 * math.cos(((t * 1.4) % 1.0) * 2 * math.pi)
@@ -659,7 +659,7 @@ def shot_freeze(t):
     a, b = T["vibrate_end"], T["freeze_end"]
     lt = t - a
     p = ease(prog(t, a, b))
-    f = tint(camera(LOBBY, 700, 1150, 2.6).filter(ImageFilter.GaussianBlur(14)), (0.8, 0.8, 0.9))
+    f = tint(camera(LOBBY, 700, 1150, 2.6).reduce(4).filter(ImageFilter.GaussianBlur(14 / 4)).resize((W, H), Image.BILINEAR), (0.8, 0.8, 0.9))
     look = ease(prog(lt, 1.0, 2.0))
     sz = lerp(240, 300, p)
     amber = 0.5 + 0.5 * math.cos(((t * 1.4) % 1.0) * 2 * math.pi)
